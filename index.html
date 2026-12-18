@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PixForge — AI Image Tools</title>
+<style>
+  :root {
+    --bg: #0a0a1a;
+    --surface: #12122a;
+    --accent: #6c5ce7;
+    --accent2: #00d2ff;
+    --text: #e8e8f0;
+    --muted: #8888aa;
+    --gradient: linear-gradient(135deg, #6c5ce7, #00d2ff);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  /* Nav */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,26,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(108,92,231,0.2);
+    padding: 1rem 2rem;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .logo {
+    font-size: 1.6rem; font-weight: 800;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--text); }
+  .lang-btn {
+    background: transparent; border: 1px solid var(--muted);
+    color: var(--muted); padding: 0.3rem 0.7rem;
+    border-radius: 6px; cursor: pointer; font-size: 0.8rem;
+  }
+  /* Hero */
+  .hero {
+    text-align: center; padding: 5rem 2rem 3rem;
+    background: radial-gradient(ellipse at 50% 0%, rgba(108,92,231,0.15), transparent 70%);
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800; line-height: 1.15;
+    margin-bottom: 1rem;
+  }
+  .hero h1 span {
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero p { color: var(--muted); max-width: 600px; margin: 0 auto 2rem; font-size: 1.1rem; }
+  .cta-btn {
+    display: inline-block; padding: 0.9rem 2.2rem;
+    background: var(--gradient); color: #fff;
+    border: none; border-radius: 10px;
+    font-weight: 700; font-size: 1rem; cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .cta-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(108,92,231,0.4); }
+  /* Tools Grid */
+  .section { padding: 3rem 2rem; max-width: 1200px; margin: 0 auto; }
+  .section h2 {
+    font-size: 1.8rem; margin-bottom: 0.5rem;
+    text-align: center;
+  }
+  .section .sub { color: var(--muted); text-align: center; margin-bottom: 2rem; }
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+  }
+  .tool-card {
+    background: var(--surface);
+    border: 1px solid rgba(108,92,231,0.15);
+    border-radius: 14px;
+    padding: 1.5rem;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+  }
+  .tool-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+  }
+  .tool-card .icon { font-size: 1.8rem; margin-bottom: 0.6rem; }
+  .tool-card h3 { font-size: 1rem; margin-bottom: 0.3rem; }
+  .tool-card p { color: var(--muted); font-size: 0.85rem; }
+  /* Active tool area */
+  #tool-workspace {
+    display: none;
+    background: var(--surface);
+    border: 1px solid rgba(108,92,231,0.3);
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 1rem 0;
+  }
+  #tool-workspace.active { display: block; }
+  .workspace-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 1.5rem;
+  }
+  .workspace-header h3 { font-size: 1.3rem; }
+  .close-btn {
+    background: transparent; border: 1px solid var(--muted);
+    color: var(--muted); padding: 0.3rem 0.8rem;
+    border-radius: 6px; cursor: pointer;
+  }
+  .upload-zone {
+    border: 2px dashed rgba(108,92,231,0.4);
+    border-radius: 12px;
+    padding: 3rem;
+    text-align: center;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .upload-zone:hover { border-color: var(--accent); background: rgba(108,92,231,0.05); }
+  .upload-zone input { display: none; }
+  #preview-area { margin-top: 1.5rem; text-align: center; }
+  #preview-area img { max-width: 100%; max-height: 400px; border-radius: 10px; }
+  #result-area { margin-top: 1.5rem; text-align: center; }
+  #result-area img { max-width: 100%; max-height: 400px; border-radius: 10px; border: 2px solid var(--accent); }
+  .download-btn {
+    display: inline-block; margin-top: 1rem; padding: 0.7rem 1.8rem;
+    background: var(--gradient); color: #fff;
+    border-radius: 8px; text-decoration: none; font-weight: 600;
+  }
+  .usage-badge {
+    display: inline-block; background: rgba(108,92,231,0.2);
+    padding: 0.3rem 0.8rem; border-radius: 20px;
+    font-size: 0.8rem; color: var(--accent2);
+  }
+  /* Pricing */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.2rem;
+    margin-top: 1.5rem;
+  }
+  .plan {
+    background: var(--surface);
+    border: 1px solid rgba(108,92,231,0.2);
+    border-radius: 16px;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .plan:hover { border-color: var(--accent); }
+  .plan.featured {
+    border-color: var(--accent);
+    box-shadow: 0 0 40px rgba(108,92,231,0.2);
+  }
+  .plan .badge {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    background: var(--gradient); color: #fff;
+    padding: 0.2rem 0.8rem; border-radius: 20px;
+    font-size: 0.7rem; font-weight: 700;
+  }
+  .plan h3 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+  .plan .price { font-size: 2.2rem; font-weight: 800; margin: 0.5rem 0; }
+  .plan .price small { font-size: 0.9rem; font-weight: 400; color: var(--muted); }
+  .plan ul { list-style: none; margin: 1rem 0; color: var(--muted); font-size: 0.9rem; }
+  .plan ul li { padding: 0.3rem 0; }
+  .plan .pay-btn {
+    display: block; width: 100%; padding: 0.7rem;
+    background: var(--gradient); color: #fff;
+    border: none; border-radius: 8px;
+    font-weight: 600; cursor: pointer;
+    text-decoration: none; text-align: center;
+    margin-top: 0.8rem;
+  }
+  .plan .pay-btn.free { background: rgba(255,255,255,0.1); }
+  /* Footer */
+  footer {
+    text-align: center; padding: 3rem 2rem;
+    color: var(--muted); font-size: 0.85rem;
+    border-top: 1px solid rgba(108,92,231,0.1);
+    margin-top: 3rem;
+  }
+  footer a { color: var(--accent2); text-decoration: none; }
+  .toast {
+    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    background: var(--surface); border: 1px solid var(--accent);
+    padding: 0.8rem 1.5rem; border-radius: 10px;
+    font-size: 0.9rem; z-index: 999;
+    opacity: 0; transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">PixForge</div>
+  <div class="nav-links">
+    <a href="#tools">Tools</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#support">Support</a>
+    <button class="lang-btn" onclick="alert('Language switcher: EN / AR / FR / ES — implement with i18n JSON files.')">🌐 EN</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <h1>Every image tool you need.<br><span>Forged for speed.</span></h1>
+  <p>Remove backgrounds, compress, convert, resize — all in your browser. No uploads to strangers' servers. Free to start.</p>
+  <a href="#tools" class="cta-btn">Start Free — 2 Actions</a>
+</section>
+
+<section class="section" id="tools">
+  <h2>All Tools</h2>
+  <p class="sub">Click any tool to open the workspace. Free users get 2 actions before upgrade.</p>
+  <div class="tools-grid">
+    <div class="tool-card" onclick="openTool('bg-remove')">
+      <div class="icon">🪄</div>
+      <h3>Background Remover</h3>
+      <p>AI-powered cutout, runs locally in your browser</p>
+    </div>
+    <div class="tool-card" onclick="openTool('compress')">
+      <div class="icon">📦</div>
+      <h3>Compress Image</h3>
+      <p>Reduce file size, keep quality</p>
+    </div>
+    <div class="tool-card" onclick="openTool('convert')">
+      <div class="icon">🔄</div>
+      <h3>Convert Format</h3>
+      <p>JPG ↔ PNG ↔ WebP ↔ AVIF</p>
+    </div>
+    <div class="tool-card" onclick="openTool('resize')">
+      <div class="icon">📐</div>
+      <h3>Resize Image</h3>
+      <p>Pixels or percentage, batch ready</p>
+    </div>
+    <div class="tool-card" onclick="openTool('watermark')">
+      <div class="icon">💧</div>
+      <h3>Add Watermark</h3>
+      <p>Text or logo, full control</p>
+    </div>
+    <div class="tool-card" onclick="openTool('crop')">
+      <div class="icon">✂️</div>
+      <h3>Crop Image</h3>
+      <p>Custom dimensions or presets</p>
+    </div>
+    <div class="tool-card" onclick="openTool('upscale')">
+      <div class="icon">🔍</div>
+      <h3>Image Upscaler</h3>
+      <p>Increase resolution, preserve clarity</p>
+    </div>
+    <div class="tool-card" onclick="openTool('exif')">
+      <div class="icon">🛡️</div>
+      <h3>EXIF Remover</h3>
+      <p>Strip GPS and camera metadata</p>
+    </div>
+    <div class="tool-card" onclick="openTool('meme')">
+      <div class="icon">😂</div>
+      <h3>Meme Generator</h3>
+      <p>Top/bottom text, instant share</p>
+    </div>
+    <div class="tool-card" onclick="openTool('ocr')">
+      <div class="icon">📝</div>
+      <h3>Screenshot to Text</h3>
+      <p>OCR extraction from images</p>
+    </div>
+  </div>
+</section>
+
+<!-- Active Tool Workspace -->
+<div class="section" style="padding-top:0;">
+  <div id="tool-workspace">
+    <div class="workspace-header">
+      <h3 id="workspace-title">Tool</h3>
+      <div>
+        <span class="usage-badge" id="usage-badge">Free: 2 actions left</span>
+        <button class="close-btn" onclick="closeTool()">✕ Close</button>
+      </div>
+    </div>
+    <div id="workspace-content"></div>
+  </div>
+</div>
+
+<!-- Pricing -->
+<section class="section" id="pricing">
+  <h2>Simple Pricing</h2>
+  <p class="sub">Pay only when you need more. No subscriptions, no hidden fees.</p>
+  <div class="pricing-grid">
+    <div class="plan">
+      <h3>Free</h3>
+      <div class="price">$0</div>
+      <ul>
+        <li>2 actions total</li>
+        <li>All basic tools</li>
+        <li>Browser-side processing</li>
+      </ul>
+      <a href="#tools" class="pay-btn free">Start Free</a>
+    </div>
+    <div class="plan">
+      <h3>Starter</h3>
+      <div class="price">$1 <small>/ 5 actions</small></div>
+      <ul>
+        <li>5 actions</li>
+        <li>All tools included</li>
+        <li>No watermark on results</li>
+      </ul>
+      <a href="https://paypal.com/paypalme/AHMED5V/5USD" target="_blank" class="pay-btn" onclick="recordPayment('starter')">Pay $1 via PayPal</a>
+    </div>
+    <div class="plan featured">
+      <div class="badge">MOST POPULAR</div>
+      <h3>Pro</h3>
+      <div class="price">$5 <small>/ 30 actions</small></div>
+      <ul>
+        <li>30 actions</li>
+        <li>Priority processing</li>
+        <li>Batch mode (coming soon)</li>
+      </ul>
+      <a href="https://paypal.com/paypalme/AHMED5V/5USD" target="_blank" class="pay-btn" onclick="recordPayment('pro')">Pay $5 via PayPal</a>
+    </div>
+    <div class="plan">
+      <h3>Business</h3>
+      <div class="price">$10 <small>/ 100 actions</small></div>
+      <ul>
+        <li>100 actions</li>
+        <li>API access (planned)</li>
+        <li>Email support</li>
+      </ul>
+      <a href="https://paypal.com/paypalme/AHMED5V/10USD" target="_blank" class="pay-btn" onclick="recordPayment('business')">Pay $10 via PayPal</a>
+    </div>
+  </div>
+  <p style="text-align:center; margin-top:1.5rem; color:var(--muted); font-size:0.85rem;">
+    Also accept Payoneer: <strong>com99v@gmail.com</strong> — send payment and email screenshot to activate manually.
+  </p>
+</section>
+
+<footer id="support">
+  <p>PixForge — Built for speed, privacy, and simplicity.</p>
+  <p style="margin-top:0.5rem;">PayPal: <a href="https://paypal.com/paypalme/AHMED5V">paypal.me/AHMED5V</a> · Payoneer: com99v@gmail.com</p>
+  <p style="margin-top:1rem; font-size:0.75rem;">© 2025 PixForge. Tools run client-side where possible. No images stored on our servers.</p>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+// ===== Usage tracking (localStorage) =====
+const USAGE_KEY = 'pixforge_usage';
+const MAX_FREE = 2;
+
+function getUsage() {
+  const raw = localStorage.getItem(USAGE_KEY);
+  if (!raw) return { used: 0, plan: 'free', remaining: MAX_FREE };
+  const data = JSON.parse(raw);
+  if (data.plan === 'free') data.remaining = Math.max(0, MAX_FREE - data.used);
+  return data;
+}
+
+function consumeAction() {
+  const u = getUsage();
+  if (u.plan === 'free' && u.remaining <= 0) {
+    showToast('Free limit reached. Upgrade to continue.');
+    return false;
+  }
+  u.used = (u.used || 0) + 1;
+  if (u.plan === 'free') u.remaining = Math.max(0, MAX_FREE - u.used);
+  localStorage.setItem(USAGE_KEY, JSON.stringify(u));
+  updateBadge();
+  return true;
+}
+
+function updateBadge() {
+  const u = getUsage();
+  const el = document.getElementById('usage-badge');
+  if (!el) return;
+  if (u.plan === 'free') el.textContent = `Free: ${u.remaining} action${u.remaining !== 1 ? 's' : ''} left`;
+  else el.textContent = `${u.plan}: ${u.remaining} actions left`;
+}
+
+function recordPayment(plan) {
+  // MVP: user clicks PayPal link; we note intent locally.
+  // In production, verify via PayPal webhook/server.
+  showToast('Redirecting to PayPal. After payment, email com99v@gmail.com with your transaction ID to activate.');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ===== Tool workspace =====
+let currentTool = null;
+
+window.openTool = function(tool) {
+  currentTool = tool;
+  const ws = document.getElementById('tool-workspace');
+  const title = document.getElementById('workspace-title');
+  const content = document.getElementById('workspace-content');
+  ws.classList.add('active');
+  updateBadge();
+
+  const titles = {
+    'bg-remove': 'Background Remover',
+    'compress': 'Compress Image',
+    'convert': 'Convert Format',
+    'resize': 'Resize Image',
+    'watermark': 'Add Watermark',
+    'crop': 'Crop Image',
+    'upscale': 'Image Upscaler',
+    'exif': 'EXIF Remover',
+    'meme': 'Meme Generator',
+    'ocr': 'Screenshot to Text'
+  };
+  title.textContent = titles[tool] || tool;
+
+  if (tool === 'bg-remove') {
+    renderBgRemover(content);
+  } else {
+    content.innerHTML = `
+      <div class="upload-zone" onclick="showToast('This tool is being built. Background Remover is fully functional below.')">
+        <p style="font-size:1.2rem;">🚧 ${titles[tool]}</p>
+        <p>This tool is in development. Try <strong>Background Remover</strong> for a working demo.</p>
+      </div>
+    `;
+  }
+  ws.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+window.closeTool = function() {
+  document.getElementById('tool-workspace').classList.remove('active');
+  currentTool = null;
+};
+
+// ===== Background Remover (client-side, uses @imgly/background-removal) =====
+function renderBgRemover(container) {
+  container.innerHTML = `
+    <div class="upload-zone" id="bg-upload-zone">
+      <input type="file" id="bg-file-input" accept="image/*">
+      <p style="font-size:1.2rem;">📤 Drop an image or click to upload</p>
+      <p style="font-size:0.85rem; margin-top:0.5rem;">Processing happens entirely in your browser. No upload to any server.</p>
+    </div>
+    <div id="preview-area"></div>
+    <div id="result-area"></div>
+  `;
+
+  const zone = document.getElementById('bg-upload-zone');
+  const input = document.getElementById('bg-file-input');
+  const preview = document.getElementById('preview-area');
+  const result = document.getElementById('result-area');
+
+  zone.addEventListener('click', () => input.click());
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.style.borderColor = 'var(--accent)'; });
+  zone.addEventListener('dragleave', () => { zone.style.borderColor = ''; });
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.style.borderColor = '';
+    if (e.dataTransfer.files.length) handleBgFile(e.dataTransfer.files[0]);
+  });
+  input.addEventListener('change', () => { if (input.files.length) handleBgFile(input.files[0]); });
+
+  async function handleBgFile(file) {
+    if (!file.type.startsWith('image/')) { showToast('Please upload an image file.'); return; }
+    if (!consumeAction()) return;
+
+    preview.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="Original">`;
+    result.innerHTML = `<p style="color:var(--muted);">⏳ Removing background... (first load downloads AI model ~40MB)</p>`;
+
+    try {
+      // Dynamic import of @imgly/background-removal from CDN
+      const { removeBackground } = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/dist/index.mjs');
+      const blob = await removeBackground(file, {
+        progress: (key, current, total) => {
+          if (key === 'fetch') {
+            result.innerHTML = `<p style="color:var(--muted);">⏳ Downloading model: ${Math.round((current/total)*100)}%</p>`;
+          }
+        }
+      });
+      const url = URL.createObjectURL(blob);
+      result.innerHTML = `
+        <p style="color:var(--accent2); margin-bottom:0.5rem;">✅ Background removed</p>
+        <img src="${url}" alt="Result">
+        <br>
+        <a href="${url}" download="pixforge-nobg.png" class="download-btn">Download PNG</a>
+      `;
+    } catch (err) {
+      console.error(err);
+      result.innerHTML = `<p style="color:#ff6b6b;">❌ Error: ${err.message}. Try a smaller image or check your connection.</p>`;
+    }
+  }
+}
+
+updateBadge();
+</script>
+</body>
+</html>

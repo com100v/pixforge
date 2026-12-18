@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crop Image — PixForge</title>
+<link rel="stylesheet" href="../assets/css/main.css">
+<style>
+  .crop-stage { position:relative; display:inline-block; max-width:100%; }
+  .crop-stage img { display:block; max-width:100%; }
+  .crop-box {
+    position:absolute; border:2px solid var(--accent);
+    background:rgba(6,182,212,0.1); cursor:move;
+    box-shadow:0 0 0 9999px rgba(0,0,0,0.5);
+  }
+  .crop-handle {
+    position:absolute; width:14px; height:14px; background:var(--accent);
+    border:2px solid #fff; border-radius:3px;
+  }
+  .crop-handle.br { right:-7px; bottom:-7px; cursor:nwse-resize; }
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">PixForge</div>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="../pricing.html">Pricing</a>
+    <span class="badge" id="usage-badge">free: 2 left</span>
+  </div>
+</nav>
+<div class="container">
+  <h1>Crop Image</h1>
+  <p style="color:var(--muted); margin-bottom:1.5rem;">Drag the box to select area, resize from the corner, then crop.</p>
+
+  <div class="card">
+    <div class="upload-zone" id="zone">
+      <input type="file" id="file" accept="image/*">
+      <p style="font-size:1.1rem;">📤 Drop an image or click to upload</p>
+    </div>
+    <div id="editor" style="display:none; text-align:center;">
+      <div class="crop-stage" id="stage">
+        <img id="src-img">
+        <div class="crop-box" id="crop-box">
+          <div class="crop-handle br" id="handle-br"></div>
+        </div>
+      </div>
+      <div class="control-row" style="justify-content:center; margin-top:1rem;">
+        <button class="btn" id="crop-btn">Crop</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-area" id="result"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { consumeAction, setupUpload, loadImage, canvasToBlob, downloadBlob, updateBadge } from '../assets/js/app.js';
+updateBadge();
+
+let currentFile = null, currentImg = null;
+let box = { x:50, y:50, w:150, h:150 };
+
+setupUpload('zone', 'file', async (file) => {
+  if (!file.type.startsWith('image/')) return alert('Image only');
+  currentFile = file;
+  currentImg = await loadImage(file);
+  const img = document.getElementById('src-img');
+  img.src = URL.createObjectURL(file);
+  img.onload = () => {
+    document.getElementById('editor').style.display = 'block';
+    // Init box centered
+    const r = img.getBoundingClientRect();
+    box = { x: r.width*0.2, y: r.height*0.2, w: r.width*0.6, h: r.height*0.6 };
+    renderBox();
+  };
+});
+
+const cropBox = document.getElementById('crop-box');
+const handleBr = document.getElementById('handle-br');
+
+function renderBox() {
+  cropBox.style.left = box.x + 'px';
+  cropBox.style.top = box.y + 'px';
+  cropBox.style.width = box.w + 'px';
+  cropBox.style.height = box.h + 'px';
+}
+
+// Drag move
+cropBox.addEventListener('mousedown', e => {
+  if (e.target === handleBr) return;
+  const startX = e.clientX, startY = e.clientY;
+  const origX = box.x, origY = box.y;
+  const onMove = ev => {
+    box.x = origX + ev.clientX - startX;
+    box.y = origY + ev.clientY - startY;
+    const stage = document.getElementById('stage').getBoundingClientRect();
+    box.x = Math.max(0, Math.min(box.x, stage.width - box.w));
+    box.y = Math.max(0, Math.min(box.y, stage.height - box.h));
+    renderBox();
+  };
+  const onUp = () => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+  };
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+});
+
+// Resize from corner
+handleBr.addEventListener('mousedown', e => {
+  e.stopPropagation();
+  const startX = e.clientX, startY = e.clientY;
+  const origW = box.w, origH = box.h;
+  const onMove = ev => {
+    box.w = Math.max(20, origW + ev.clientX - startX);
+    box.h = Math.max(20, origH + ev.clientY - startY);
+    renderBox();
+  };
+  const onUp = () => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+  };
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+});
+
+document.getElementById('crop-btn').addEventListener('click', async () => {
+  if (!currentImg) return;
+  if (!consumeAction()) return;
+
+  const img = document.getElementById('src-img');
+  const dispW = img.clientWidth, dispH = img.clientHeight;
+  const scaleX = currentImg.width / dispW;
+  const scaleY = currentImg.height / dispH;
+
+  const sx = box.x * scaleX, sy = box.y * scaleY;
+  const sw = box.w * scaleX, sh = box.h * scaleY;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(sw); canvas.height = Math.round(sh);
+  canvas.getContext('2d').drawImage(currentImg, sx, sy, sw, sh, 0, 0, sw, sh);
+
+  const blob = await canvasToBlob(canvas, 'image/png');
+  document.getElementById('result').innerHTML = `
+    <p style="color:var(--success); margin-bottom:.5rem;">
+      ✅ Cropped — ${canvas.width}×${canvas.height}</p>
+    <img src="${URL.createObjectURL(blob)}">
+    <br><button class="btn" id="dl">Download</button>`;
+  document.getElementById('dl').addEventListener('click', () => {
+    downloadBlob(blob, 'cropped-' + currentFile.name);
+  });
+});
+</script>
+</body>
+</html>

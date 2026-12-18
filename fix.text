@@ -1,0 +1,29 @@
+pixforge/
+├── index.html                 ← الصفحة الرئيسية (Hero + Tools Grid)
+├── tools/
+│   ├── compress.html          ← ضغط
+│   ├── convert.html           ← تحويل تنسيق
+│   ├── crop.html              ← اقتصاص
+│   ├── resize.html            ← تغيير حجم
+│   ├── background-remover.html ← إزالة خلفية
+│   └── exif-remover.html      ← إزالة EXIF
+├── pricing.html               ← الخطط + أزرار PayPal
+├── success.html               ← صفحة نجاح الدفع
+├── cancel.html                ← صفحة إلغاء الدفع
+├── error.html                 ← صفحة خطأ
+├── assets/
+│   ├── css/main.css           ← كل التنسيقات
+│   ├── js/
+│   │   ├── app.js             ← المنطق المشترك (رصيد، تنقل)
+│   │   ├── compress.js
+│   │   ├── convert.js
+│   │   ├── crop.js
+│   │   ├── resize.js
+│   │   ├── bg-remove.js
+│   │   └── exif.js
+│   └── i18n/
+│       ├── en.json
+│       └── ar.json
+├── worker/                    ← Cloudflare Worker للتحقق من PayPal
+│   └── index.js
+└── README.md

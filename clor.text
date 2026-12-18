@@ -1,0 +1,9 @@
+--bg:        #0b0b1f   (خلفية داكنة عميقة)
+--surface:   #15152e   (بطاقات)
+--primary:   #7c3aed   (بنفسجي كهربائي)
+--accent:    #06b6d4   (سماوي لامع)
+--success:   #10b981   (أخضر)
+--danger:    #ef4444   (أحمر)
+--text:      #f1f1f7
+--muted:     #9ca3af
+--gradient:  linear-gradient(135deg, #7c3aed 0%, #06b6d4 100%)

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXIF Remover — PixForge</title>
+<link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<nav>
+  <div class="logo">PixForge</div>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="../pricing.html">Pricing</a>
+    <span class="badge" id="usage-badge">free: 2 left</span>
+  </div>
+</nav>
+<div class="container">
+  <h1>EXIF Remover</h1>
+  <p style="color:var(--muted); margin-bottom:1.5rem;">Strip GPS, camera, and metadata. Redrawing on canvas removes EXIF automatically.</p>
+
+  <div class="card">
+    <div class="upload-zone" id="zone">
+      <input type="file" id="file" accept="image/*">
+      <p style="font-size:1.1rem;">📤 Drop an image or click to upload</p>
+    </div>
+    <div class="controls" id="controls" style="display:none;">
+      <div class="control-row"><button class="btn" id="clean-btn">Remove Metadata</button></div>
+    </div>
+  </div>
+
+  <div class="preview" id="preview"></div>
+  <div class="result-area" id="result"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { consumeAction, setupUpload, loadImage, canvasToBlob, downloadBlob, updateBadge } from '../assets/js/app.js';
+updateBadge();
+
+let currentFile = null, currentImg = null;
+
+setupUpload('zone', 'file', async (file) => {
+  if (!file.type.startsWith('image/')) return alert('Image only');
+  currentFile = file;
+  currentImg = await loadImage(file);
+  document.getElementById('preview').innerHTML =
+    `<img src="${URL.createObjectURL(file)}"><p style="color:var(--muted); margin-top:.5rem;">
+     ${(file.size/1024).toFixed(1)} KB — may contain EXIF data</p>`;
+  document.getElementById('controls').style.display = 'grid';
+});
+
+document.getElementById('clean-btn').addEventListener('click', async () => {
+  if (!currentImg) return;
+  if (!consumeAction()) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = currentImg.width; canvas.height = currentImg.height;
+  canvas.getContext('2d').drawImage(currentImg, 0, 0);
+  const type = currentFile.type === 'image/png' ? 'image/png' : 'image/jpeg';
+  const blob = await canvasToBlob(canvas, type, 0.95);
+
+  document.getElementById('result').innerHTML = `
+    <p style="color:var(--success); margin-bottom:.5rem;">
+      ✅ Metadata stripped — ${(blob.size/1024).toFixed(1)} KB</p>
+    <img src="${URL.createObjectURL(blob)}">
+    <br><button class="btn" id="dl">Download clean image</button>`;
+  document.getElementById('dl').addEventListener('click', () => {
+    downloadBlob(blob, 'clean-' + currentFile.name);
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Convert Format — PixForge</title>
+<link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<nav>
+  <div class="logo">PixForge</div>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="../pricing.html">Pricing</a>
+    <span class="badge" id="usage-badge">free: 2 left</span>
+  </div>
+</nav>
+<div class="container">
+  <h1>Convert Format</h1>
+  <p style="color:var(--muted); margin-bottom:1.5rem;">JPG ↔ PNG ↔ WebP ↔ AVIF. All conversions happen locally.</p>
+
+  <div class="card">
+    <div class="upload-zone" id="zone">
+      <input type="file" id="file" accept="image/*">
+      <p style="font-size:1.1rem;">📤 Drop an image or click to upload</p>
+    </div>
+    <div class="controls" id="controls" style="display:none;">
+      <div class="control-row">
+        <label>Output format:</label>
+        <select id="format">
+          <option value="image/png">PNG</option>
+          <option value="image/jpeg">JPEG</option>
+          <option value="image/webp">WebP</option>
+          <option value="image/avif">AVIF (if supported)</option>
+        </select>
+      </div>
+      <div class="control-row" id="quality-row">
+        <label>Quality: <span id="qval">90%</span></label>
+        <input type="range" id="quality" min="10" max="100" value="90">
+      </div>
+      <div class="control-row">
+        <button class="btn" id="convert-btn">Convert</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview" id="preview"></div>
+  <div class="result-area" id="result"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { consumeAction, setupUpload, loadImage, canvasToBlob, downloadBlob, updateBadge } from '../assets/js/app.js';
+updateBadge();
+
+let currentFile = null, currentImg = null;
+const formatSel = document.getElementById('format');
+const qualityRow = document.getElementById('quality-row');
+
+// Check AVIF support once
+const avifSupported = (() => {
+  const c = document.createElement('canvas');
+  return c.toDataURL('image/avif').indexOf('image/avif') === 5;
+})();
+if (!avifSupported) formatSel.querySelector('option[value="image/avif"]').disabled = true;
+
+formatSel.addEventListener('change', () => {
+  qualityRow.style.display = formatSel.value === 'image/png' ? 'none' : 'flex';
+});
+
+setupUpload('zone', 'file', async (file) => {
+  if (!file.type.startsWith('image/')) return alert('Image only');
+  currentFile = file;
+  currentImg = await loadImage(file);
+  document.getElementById('preview').innerHTML =
+    `<img src="${URL.createObjectURL(file)}"><p style="color:var(--muted); margin-top:.5rem;">
+     ${currentImg.width}×${currentImg.height} · ${(file.size/1024).toFixed(1)} KB</p>`;
+  document.getElementById('controls').style.display = 'grid';
+});
+
+document.getElementById('quality').addEventListener('input', e => {
+  document.getElementById('qval').textContent = e.target.value + '%';
+});
+
+document.getElementById('convert-btn').addEventListener('click', async () => {
+  if (!currentImg) return;
+  if (!consumeAction()) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = currentImg.width; canvas.height = currentImg.height;
+  canvas.getContext('2d').drawImage(currentImg, 0, 0);
+
+  const type = formatSel.value;
+  const q = parseInt(document.getElementById('quality').value) / 100;
+  const blob = await canvasToBlob(canvas, type, type === 'image/png' ? undefined : q);
+  const ext = type.split('/')[1];
+  const baseName = currentFile.name.replace(/\.[^.]+$/, '');
+
+  document.getElementById('result').innerHTML = `
+    <p style="color:var(--success); margin-bottom:.5rem;">
+      ✅ Converted to ${ext.toUpperCase()} — ${(blob.size/1024).toFixed(1)} KB</p>
+    <img src="${URL.createObjectURL(blob)}">
+    <br><button class="btn" id="dl">Download</button>`;
+  document.getElementById('dl').addEventListener('click', () => {
+    downloadBlob(blob, `${baseName}.${ext}`);
+  });
+});
+</script>
+</body>
+</html>

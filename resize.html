@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resize Image — PixForge</title>
+<link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<nav>
+  <div class="logo">PixForge</div>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="../pricing.html">Pricing</a>
+    <span class="badge" id="usage-badge">free: 2 left</span>
+  </div>
+</nav>
+<div class="container">
+  <h1>Resize Image</h1>
+  <p style="color:var(--muted); margin-bottom:1.5rem;">Change dimensions by pixels or percentage. Aspect ratio preserved.</p>
+
+  <div class="card">
+    <div class="upload-zone" id="zone">
+      <input type="file" id="file" accept="image/*">
+      <p style="font-size:1.1rem;">📤 Drop an image or click to upload</p>
+    </div>
+    <div class="controls" id="controls" style="display:none;">
+      <div class="control-row">
+        <label>Mode:</label>
+        <select id="mode">
+          <option value="px">Pixels</option>
+          <option value="pct">Percentage</option>
+        </select>
+      </div>
+      <div class="control-row" id="px-row">
+        <label>Width (px):</label>
+        <input type="number" id="w" min="1">
+        <label>Height (px):</label>
+        <input type="number" id="h" min="1">
+        <label><input type="checkbox" id="lock" checked> Lock ratio</label>
+      </div>
+      <div class="control-row" id="pct-row" style="display:none;">
+        <label>Scale: <span id="pval">50%</span></label>
+        <input type="range" id="pct" min="10" max="200" value="50">
+      </div>
+      <div class="control-row">
+        <button class="btn" id="resize-btn">Resize</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview" id="preview"></div>
+  <div class="result-area" id="result"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { consumeAction, setupUpload, loadImage, canvasToBlob, downloadBlob, updateBadge } from '../assets/js/app.js';
+updateBadge();
+
+let currentFile = null, currentImg = null;
+const modeSel = document.getElementById('mode');
+const wIn = document.getElementById('w'), hIn = document.getElementById('h');
+const lockCb = document.getElementById('lock');
+const pctRange = document.getElementById('pct');
+
+modeSel.addEventListener('change', () => {
+  const isPx = modeSel.value === 'px';
+  document.getElementById('px-row').style.display = isPx ? 'flex' : 'none';
+  document.getElementById('pct-row').style.display = isPx ? 'none' : 'flex';
+});
+
+wIn.addEventListener('input', () => {
+  if (lockCb.checked && currentImg && wIn.value) {
+    hIn.value = Math.round(currentImg.height * (wIn.value / currentImg.width));
+  }
+});
+hIn.addEventListener('input', () => {
+  if (lockCb.checked && currentImg && hIn.value) {
+    wIn.value = Math.round(currentImg.width * (hIn.value / currentImg.height));
+  }
+});
+pctRange.addEventListener('input', e => document.getElementById('pval').textContent = e.target.value + '%');
+
+setupUpload('zone', 'file', async (file) => {
+  if (!file.type.startsWith('image/')) return alert('Image only');
+  currentFile = file;
+  currentImg = await loadImage(file);
+  wIn.value = currentImg.width; hIn.value = currentImg.height;
+  document.getElementById('preview').innerHTML =
+    `<img src="${URL.createObjectURL(file)}"><p style="color:var(--muted); margin-top:.5rem;">
+     ${currentImg.width}×${currentImg.height} · ${(file.size/1024).toFixed(1)} KB</p>`;
+  document.getElementById('controls').style.display = 'grid';
+});
+
+document.getElementById('resize-btn').addEventListener('click', async () => {
+  if (!currentImg) return;
+  if (!consumeAction()) return;
+
+  let newW, newH;
+  if (modeSel.value === 'px') {
+    newW = parseInt(wIn.value); newH = parseInt(hIn.value);
+  } else {
+    const p = parseInt(pctRange.value) / 100;
+    newW = Math.round(currentImg.width * p);
+    newH = Math.round(currentImg.height * p);
+  }
+  if (!newW || !newH) return alert('Enter valid dimensions');
+
+  const canvas = document.createElement('canvas');
+  canvas.width = newW; canvas.height = newH;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(currentImg, 0, 0, newW, newH);
+
+  const blob = await canvasToBlob(canvas, currentFile.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.92);
+  document.getElementById('result').innerHTML = `
+    <p style="color:var(--success); margin-bottom:.5rem;">
+      ✅ Resized to ${newW}×${newH} — ${(blob.size/1024).toFixed(1)} KB</p>
+    <img src="${URL.createObjectURL(blob)}">
+    <br><button class="btn" id="dl">Download</button>`;
+  document.getElementById('dl').addEventListener('click', () => {
+    downloadBlob(blob, `resized-${newW}x${newH}-${currentFile.name}`);
+  });
+});
+</script>
+</body>
+</html>
